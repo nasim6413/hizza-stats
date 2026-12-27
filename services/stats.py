@@ -2,11 +2,41 @@ import pandas as pd
 from utils.enums import *
 from services.data import *
 
+def get_user_balance(user_id):
+    """Get user balance and streak data."""
+
+    account = get_accounts(user_id)
+
+    if account is None or account is False or account.empty:
+        return False
+
+    account_results = {
+        "Balance": account["Balance"].iloc[0],
+        "Streak": account["Streak"].iloc[0]
+    }
+
+    # Calculating streak danger
+    today = pd.Timestamp.now(tz="UTC").normalize()
+    last_claim = account["LastClaimDate"].iloc[0]
+
+    days_since_claim = (today - last_claim).days
+
+    if account_results["Streak"] < 30:
+         account_results["StreakDanger"] = 0
+    elif days_since_claim == 0:
+        account_results["StreakDanger"] = 1
+    elif days_since_claim in [1, 2]:
+        account_results["StreakDanger"] = 2
+    else:
+        account_results["StreakDanger"] = 3
+
+    return account_results
+
 def get_coin_results(user_id):
     """Get user statistics based on coin activity."""
     
     transactions = get_transactions(user_id)
-    if transactions.empty:
+    if transactions is None or transactions is False or transactions.empty:
         return False
     
     # Getting coin results
@@ -16,10 +46,6 @@ def get_coin_results(user_id):
         (transactions['TransactionType'] == 1)
         ).sum()
     
-    coin_results['TotalClaimed'] = transactions.loc[
-        transactions['TransactionType'] == 1, 'Amount'
-        ].sum()
-    
     coin_results['AverageClaim'] = round(transactions.loc[
         transactions['TransactionType'] == 1, 'Amount'
         ].mean())
@@ -28,18 +54,6 @@ def get_coin_results(user_id):
         transactions['TransactionType'] == 1, 'Amount'
         ].max()
     
-    coin_results['TotalGiveAmount'] = transactions.loc[
-        (transactions['TransactionType'] == 3) & 
-        (transactions['SenderDiscordId'] == user_id)
-        , 'Amount'
-        ].sum()
-    
-    coin_results['TotalGivenAmount'] = transactions.loc[
-        (transactions['TransactionType'] == 3) & 
-        (transactions['ReceiverDiscordId'] == user_id)
-        , 'Amount'
-        ].sum()
-    
     return coin_results
 
 def get_challenge_results(user_id):
@@ -47,8 +61,8 @@ def get_challenge_results(user_id):
     
     # Import data and converting to pd
     challenges = get_challenges(user_id)
-    if challenges.empty:
-        return False
+    if challenges is None or challenges is False or challenges.empty:
+            return False
     
     challenge_results = {}
     
@@ -73,15 +87,7 @@ def get_challenge_results(user_id):
         (challenges['ChallengedDiscordId'] == user_id)).sum()
     )
 
-    challenge_losses = (
-        ((challenges['State'] == 1) &
-        (challenges['ChallengedDiscordId'] == user_id)).sum()
-        +
-        ((challenges['State'] == 2) &
-        (challenges['ChallengerDiscordId'] == user_id)).sum()
-    )
-
-    challenge_results['WinLossRatio'] = round((challenge_wins / challenge_losses), 1) if challenge_losses > 0 else None
+    challenge_results['WinRatio'] = round((challenge_wins / challenge_results['TotalChallenges']) * 100, 1) if challenge_wins > 0 else False
 
                 
     # Filter hands where user is involved and challenge is completed
@@ -118,7 +124,7 @@ def get_roulette_results(user_id):
     """Returns user statistics based on roulette activity."""
     
     transactions = get_roulettes(user_id)
-    if transactions.empty:
+    if transactions is None or transactions is False or transactions.empty:
         return False
 
     roulette_results = {}
@@ -127,44 +133,22 @@ def get_roulette_results(user_id):
         (transactions['TransactionType'] == 4) &
         (transactions['SenderDiscordId'] == user_id)
         ).sum()
-
-    roulette_biggest_reward_id = transactions.loc[
-        (transactions['TransactionType'] == 4) &
-        (transactions['SenderDiscordId'] == '0')
-        , 'Id'
-        ].max()
     
-    roulette_results['BiggestWin'] = transactions.loc[
+    biggest_win = transactions.loc[
         (transactions['TransactionType'] == 4) &
-        (transactions['SenderDiscordId'] == '0')
-        , 'Amount'
-        ].max()
-
-    roulette_results['TotalLost'] = transactions.loc[
-        (transactions['TransactionType'] == 4) &
-        (transactions['SenderDiscordId'] == user_id) &
-        (transactions['Reward'].isna())
-        , 'Amount'
-    ].sum()
-
-    roulette_results['BiggestLoss'] = transactions.loc[
-        (transactions['TransactionType'] == 4) &
-        (transactions['SenderDiscordId'] == user_id) &
-        (transactions['Reward'].isna())
-        , 'Amount'
+        (transactions['SenderDiscordId'] == '0'),
+        'Amount'
     ].max()
-    
-    # Total won = total received by Hizza - total wagered
-    roulette_results['TotalWon'] = transactions.loc[
+
+    biggest_loss = transactions.loc[
         (transactions['TransactionType'] == 4) &
-        (transactions['SenderDiscordId'] == '0')
-        , 'Amount'
-        ].sum() - transactions.loc[
-            (transactions['TransactionType'] == 4) &
-            (transactions['SenderDiscordId'] == user_id) &
-            (transactions['Reward'].notna())
-            , 'Amount'
-        ].sum()
+        (transactions['SenderDiscordId'] == user_id) &
+        (transactions['Reward'].isna()),
+        'Amount'
+    ].max()
+
+    roulette_results['BiggestWin'] = biggest_win if pd.notna(biggest_win) else False
+    roulette_results['BiggestLoss'] = biggest_loss if pd.notna(biggest_loss) else False
 
     # Win/Loss Ratio
     roulette_wins = (
@@ -172,27 +156,6 @@ def get_roulette_results(user_id):
         (transactions['SenderDiscordId'] == '0')).sum()
     )
 
-    roulette_losses = (
-        ((transactions['TransactionType'] == 4) &
-        (transactions['SenderDiscordId'] == user_id) &
-        (transactions['Reward'].isna())).sum()
-    )
-
-    roulette_results['WinLossRatio'] = round((roulette_wins / roulette_losses), 1) if roulette_losses > 0 else None
-
-    # Favourite game
-    games_counts = transactions.loc[
-        (transactions['TransactionType'] == 4) &
-        (transactions['ReceiverDiscordId'] != 0)
-        , 'BetTypeWager'
-    ].value_counts()
-
-    max_count = games_counts.max()
-    tied_games = games_counts[games_counts == max_count].index.tolist()
-
-    if len(tied_games) != 1:
-        roulette_results['FavouriteGame'] = None
-    else:
-        roulette_results['FavouriteGame'] = f'Guess{ROULETTE_TYPES[tied_games[0]]}'
+    roulette_results['WinRate'] = round((roulette_wins / roulette_results['WagerCount']) * 100, 1) if roulette_wins > 0 else False
         
     return roulette_results

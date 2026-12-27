@@ -3,6 +3,7 @@ from discord.ext import commands
 from discord.commands import Option
 from services import stats
 from utils.helpers import validate_user
+from utils.enums import STREAK_STATUS
 
 class UserCog(commands.Cog):
 
@@ -13,11 +14,6 @@ class UserCog(commands.Cog):
     async def stats(
         self, 
         ctx, 
-        mode = Option(str,
-                      "Pick your stats mode",
-                      choices=["compact", "full"],
-                      required=False,
-                      default="compact"),
         user = Option(discord.Member, 
                      "Pick a user", 
                      required=False,
@@ -41,7 +37,8 @@ class UserCog(commands.Cog):
             embed_colour = user.colour.value
         else:
             embed_colour = discord.Color.from_rgb(52, 152, 219)
-        
+
+        balance_results = stats.get_user_balance(str(user.id))
         coin_results = stats.get_coin_results(str(user.id))
         challenge_results = stats.get_challenge_results(str(user.id))
         roulette_results = stats.get_roulette_results(str(user.id))
@@ -49,92 +46,60 @@ class UserCog(commands.Cog):
         # Creating embed
         embed = discord.Embed(
                 title=f'Hizza Stats: {user_name}',
-                description=f'Discover your Hizza activity!',
-                # color=discord.Colour.blurple()
+                description=f'Balance: `{balance_results["Balance"]:,}` || Streak: `{balance_results["Streak"]:,}` {STREAK_STATUS[balance_results["StreakDanger"]]}',
                 color=embed_colour
                 )
         
         embed.set_thumbnail(url=avatar_url)
 
-        # Compact report
-        if mode == 'compact':
-            if coin_results:
-                embed.add_field(
-                    name='Coin 🪙',
-                    value=(
-                        f"* **{coin_results['TotalClaims']}** coin claims\n"
-                        f"* Average claim: **{coin_results['AverageClaim']}** coins \n"
-                        f"* Best claim: **{coin_results['BestClaim']}** coins\n"
-                    ),
-                    inline=True
-                )
-            
-            if challenge_results:
-                embed.add_field(
-                    name='Challenge ⚔️',
-                    value=(
-                        f"* **{challenge_results['TotalChallenges']}** challenges\n"
-                        f"* KDR: **{challenge_results['WinLossRatio']}**\n"
-                        f"* #Team{challenge_results['FavouriteHand'] if challenge_results['FavouriteHand'] is not None else 'Unpredictable'}"
-                    ),
-                    inline=True
-                )
+        # Adding results
+        if coin_results:
+            embed.add_field(
+                name='Coin 🪙',
+                value=(
+                    f"* **{coin_results['TotalClaims']:,}** claims\n"
+                    f"* Avg claim: **{coin_results['AverageClaim']:,}** coins \n"
+                    f"* Best claim: **{coin_results['BestClaim']:,}** coins\n"
+                ),
+                inline=True
+            )
+        
+        if challenge_results:
+            lines = [
+                f"* **{challenge_results['TotalChallenges']}** challenges",
+                f"* Challenged: **{challenge_results['TotalChallenger']}** users",
+                f"* Challenged by: **{challenge_results['TotalChallenged']}** users",
+                f"* Favourite hand: **{challenge_results['FavouriteHand'] if challenge_results['FavouriteHand'] else "Unpredictable"}**"
+            ]
 
-            if roulette_results:
-                embed.add_field(
-                    name='Roulette 🎰',
-                    value=(
-                        f"* **{roulette_results['WagerCount']}** wagers\n"
-                        f"* WLR: **{roulette_results['WinLossRatio']}**\n"
-                        f"* #Team{roulette_results['FavouriteGame'] if roulette_results['FavouriteGame'] is not None else 'Unpredictable'}"
-                    ),
-                    inline=True
-                )
+            if challenge_results.get('WinRate'):
+                lines.append(f"* Win rate: **{challenge_results['WinRate']}**%")
 
-            embed.set_footer(
-                text='Hint: set report to `full` for a more detailed breakdown!'
-                )
-            
-        # Full report
-        if mode == 'full':
-            if coin_results:
-                embed.add_field(
-                    name='Coin 🪙',
-                    value=(
-                        f"* Claimed **{coin_results['TotalClaims']}** times\n"
-                        f"* Claimed **{coin_results['TotalClaimed']}** coins in total\n"
-                        f"* Best claim: **{coin_results['BestClaim']}** coins\n"
-                        f"* Total coins given: **{coin_results['TotalGiveAmount']}** coins\n"
-                        f"* Total coins received: **{coin_results['TotalGivenAmount']}** coins\n"
-                    ),
-                    inline=False
-                )
-            
-            if challenge_results:
-                embed.add_field(
-                    name='Challenge ⚔️',
-                    value=(
-                        f"* Participated in **{challenge_results['TotalChallenges']}** challenges\n"
-                        f"* Challenged **{challenge_results['TotalChallenger']}** users\n"
-                        f"* Has been challenged by **{challenge_results['TotalChallenged']}** users\n"
-                        f"* Favourite hand: **{challenge_results['FavouriteHand'] if challenge_results['FavouriteHand'] is not None else 'Unpredictable...'}**"
-                    ),
-                    inline=False
-                )
+            embed.add_field(
+                name='Challenge ⚔️',
+                value="\n".join(lines),
+                inline=True
+            )
 
-            if roulette_results:
-                embed.add_field(
-                    name='Roulette 🎰',
-                    value=(
-                        f"* Placed **{roulette_results['WagerCount']}** wagers\n"
-                        f"* Total won: **{roulette_results['TotalWon']}** coins\n"
-                        f"* Biggest win: **{roulette_results['BiggestWin']}** coins\n"
-                        f"* Total lost: **{roulette_results['TotalLost']}** coins\n"
-                        f"* Biggest loss: **{roulette_results['BiggestLoss']}** coins\n"
-                        f"* Favourite game: **{roulette_results['FavouriteGame'] if roulette_results['FavouriteGame'] is not None else 'What a gambler...'}**"
-                    ),
-                    inline=False
-                )
+        if roulette_results:
+            lines = [
+                f"* **{roulette_results['WagerCount']}** wagers",
+            ]
+
+            if roulette_results.get('BiggestWin'):
+                lines.append(f"* Best win: **{roulette_results['BiggestWin']:,}** coins")
+
+            if roulette_results.get('BiggestLoss'):
+                lines.append(f"* Worst loss: **{roulette_results['BiggestLoss']:,}** coins")
+
+            if roulette_results.get('WinRate'):
+                lines.append(f"* Win rate: **{roulette_results['WinRate']}%**")
+
+            embed.add_field(
+                name='Roulette 🎰',
+                value="\n".join(lines),
+                inline=True
+            )
         
         await ctx.respond(embed=embed)
 

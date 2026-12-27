@@ -17,8 +17,9 @@ async def fetch_username(bot: discord.Bot, user_id):
     username = await bot.fetch_user(int(user_id))
     if not username:
             return "Nobody"
+
     else:
-            return username.display_name
+        return username.display_name
 
 def whiteify_plot(ax):
     ax.set_facecolor('none')

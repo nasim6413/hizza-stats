@@ -1,6 +1,8 @@
 import requests
 import pandas as pd
 
+CUTOFF_DATE = pd.Timestamp("2026-12-27", tz="UTC")
+
 def get_accounts(user_id = False):
     accounts = requests.get('http://localhost:8080/api/accounts').json()
     
@@ -30,6 +32,7 @@ def get_transactions(user_id = False):
         format='ISO8601'
     )
     transactions = transactions.dropna(subset=["Date"])
+    transactions = transactions[transactions["Date"] >= CUTOFF_DATE]
 
     if user_id:
         transactions = transactions.loc[
@@ -50,6 +53,7 @@ def get_challenges(user_id = False):
         format='ISO8601'
     )
     challenges = challenges.dropna(subset=["Date"])
+    challenges = challenges[challenges["Date"] >= CUTOFF_DATE]
 
     if user_id:
         challenges = challenges.loc[
@@ -66,6 +70,15 @@ def get_roulettes(user_id = False):
     transactions = get_transactions(user_id)
     if transactions.empty:
         return False
+
+    transactions['Date'] = pd.to_datetime(
+        transactions['Date'],
+        errors="coerce",
+        utc=True,
+        format='ISO8601'
+    )
+
+    transactions = transactions[transactions["Date"] >= CUTOFF_DATE]
     
     roulettes = pd.DataFrame([
         r for r in roulettes

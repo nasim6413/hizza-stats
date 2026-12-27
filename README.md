@@ -3,7 +3,7 @@ HizzaStats is a [Hizza](https://github.com/Android2771/hizza) economy  companion
 
 ## Features
 ### `/stats`
-Displays given user's statistics based on Hizza activity (coin claim, challenges, and roulette). Default mode is `compact`.
+Displays given user's statistics based on Hizza activity (coin claim, challenges, and roulette).
 
 <p align="center">
 <img src="screenshots/stats_compact.png" alt="Compact Stats" width="400">
