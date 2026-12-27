@@ -87,7 +87,7 @@ def get_challenge_results(user_id):
         (challenges['ChallengedDiscordId'] == user_id)).sum()
     )
 
-    challenge_results['WinRatio'] = round((challenge_wins / challenge_results['TotalChallenges']) * 100, 1) if challenge_wins > 0 else False
+    challenge_results['WinRate'] = round((challenge_wins / challenge_results['TotalChallenges']) * 100) if challenge_wins > 0 else False
 
                 
     # Filter hands where user is involved and challenge is completed
@@ -156,6 +156,6 @@ def get_roulette_results(user_id):
         (transactions['SenderDiscordId'] == '0')).sum()
     )
 
-    roulette_results['WinRate'] = round((roulette_wins / roulette_results['WagerCount']) * 100, 1) if roulette_wins > 0 else False
+    roulette_results['WinRate'] = round((roulette_wins / roulette_results['WagerCount']) * 100) if roulette_wins > 0 else False
         
     return roulette_results

@@ -35,6 +35,6 @@ Returns the date for the next insane destiny day.
 ### `/tomorrow`
 Shows tomorrow's destiny.
 
-### `/leaderboard streaks`
-
 ### `/leaderboard danger`
+
+### `/leaderboard challenges`

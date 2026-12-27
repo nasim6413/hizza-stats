@@ -45,7 +45,7 @@ class UserCog(commands.Cog):
         
         # Creating embed
         embed = discord.Embed(
-                title=f'Hizza Stats: {user_name}',
+                title=f'HizzaStats: {user_name}',
                 description=f'Balance: `{balance_results["Balance"]:,}` || Streak: `{balance_results["Streak"]:,}` {STREAK_STATUS[balance_results["StreakDanger"]]}',
                 color=embed_colour
                 )
@@ -67,8 +67,8 @@ class UserCog(commands.Cog):
         if challenge_results:
             lines = [
                 f"* **{challenge_results['TotalChallenges']}** challenges",
-                f"* Challenged: **{challenge_results['TotalChallenger']}** users",
-                f"* Challenged by: **{challenge_results['TotalChallenged']}** users",
+                f"* Challenged **{challenge_results['TotalChallenger']}** users",
+                f"* Challenged by **{challenge_results['TotalChallenged']}** users",
                 f"* Favourite hand: **{challenge_results['FavouriteHand'] if challenge_results['FavouriteHand'] else "Unpredictable"}**"
             ]
 
