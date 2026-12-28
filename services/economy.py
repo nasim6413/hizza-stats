@@ -7,7 +7,7 @@ def get_economy_shares():
     balances = accounts.sort_values(by='Balance', ascending=False)
 
     total_economy = accounts['Balance'].sum()
-    balances['Share'] = round((balances['Balance'] / total_economy) * 100, 2)
+    balances['Share'] = round((balances['Balance'] / total_economy) * 100, 1)
     
     largest_share = balances.iloc[0]['Share']
     

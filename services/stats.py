@@ -89,7 +89,6 @@ def get_challenge_results(user_id):
 
     challenge_results['WinRate'] = round((challenge_wins / challenge_results['TotalChallenges']) * 100) if challenge_wins > 0 else False
 
-                
     # Filter hands where user is involved and challenge is completed
     challenger_hands = challenges.loc[
         (challenges['State'].isin([1, 2, 3])) &

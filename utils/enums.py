@@ -3,7 +3,8 @@ TRANSACTION_TYPES = {
     1 : 'Claim',
     2 : 'Challenge',
     3 : 'Give',
-    4 : 'Roulette'
+    4 : 'Roulette',
+    5 : 'Counter'
 }
 
 ROULETTE_TYPES = {

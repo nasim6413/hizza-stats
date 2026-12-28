@@ -37,4 +37,4 @@ Shows tomorrow's destiny.
 
 ### `/leaderboard danger`
 
-### `/leaderboard challenges`
+Shows all users in danger of losing their coin streak.
